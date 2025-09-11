@@ -1,52 +1,56 @@
-import modal
-import subprocess
-import time
-from pathlib import Path
+import modal 
 
-# ---------------- Modal Setup ----------------
-app = modal.App("llama3b-volumes")
 
-# Persistent volume for models
-volume = modal.Volume.from_name("llama-model-vol", create_if_missing=True)
+volume = modal.Volume.from_name("ollama-models-vol", create_if_missing=True)
+MODEL_DIR = "/models"
 
-# Define container image
+
 image = (
     modal.Image.debian_slim()
-    .apt_install("curl")  # needed for ollama install script
-    .run_commands(
-        "curl -fsSL https://ollama.com/install.sh | sh"
+    .apt_install("curl", "git", "procps")
+    .run_commands([
+        "curl -fsSL https://ollama.com/install.sh | bash"
+    ])
+    .pip_install(
+        "langchain",
+        "langchain-ollama",
+        "fastapi[all]"
     )
 )
 
-# ---------------- Functions ----------------
-@app.function(
+app = modal.App(
+    "yolo-ollama-narrator",
     image=image,
-    volumes={"/models": volume},  # mount volume into /models
-    secrets=[modal.Secret.from_name("ollama-api-key")],  # if you need API key
+    volumes={MODEL_DIR: volume}
 )
-def prepare_model():
-    """Ensure llama3.2:3b model is stored in /models volume."""
 
-    models_dir = Path("/models")
-    models_dir.mkdir(parents=True, exist_ok=True)
+@app.function(volumes={MODEL_DIR: volume})
+def warmstart_model():
+    import subprocess, os, time
 
-    model_path = models_dir / "llama3.2-3b"
+    # Start Ollama server in background
+    serve_proc = subprocess.Popen(
+        ["ollama", "serve"],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        env={**os.environ, "OLLAMA_MODELS": MODEL_DIR}
+    )
 
-    if not model_path.exists():
-        print("⬇️ Model not found in volume. Pulling with Ollama...")
-        subprocess.run(["ollama", "pull", "llama3.2:3b"], check=True)
-        print("✅ Model pulled and stored in /models")
-    else:
-        print("✅ Model already exists in /models")
-
-    # Start Ollama pointing to /models
-    env = {"OLLAMA_MODELS": str(models_dir)}
-    proc = subprocess.Popen(["ollama", "serve"], env=env)
+    # Give the server a few seconds to start
     time.sleep(5)
-    print("🚀 Ollama is serving models from /models")
 
+    model_path = f"{MODEL_DIR}/models/manifests/registry.ollama.ai/library/llama3.2:3b"
+    if not os.path.exists(model_path):
+        print("🔄 Pulling llama3.2:3b into volume...")
+        subprocess.run(
+            ["ollama", "pull", "llama3.2:3b"],
+            check=True,
+            env={**os.environ, "OLLAMA_MODELS": MODEL_DIR}
+        )
+        print("✅ Model pulled and cached in volume")
+    else:
+        print("✅ Model already cached in volume")
 
-# ---------------- Entry Point ----------------
-if __name__ == "__main__":
-    with app.run():
-        prepare_model.remote()
+    # Clean up server process
+    serve_proc.terminate()
+

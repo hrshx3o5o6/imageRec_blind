@@ -56,16 +56,19 @@ class NarrationContAPI:
         print(objects)
         # Construct the narration prompt
         prompt = f"""
-You are assisting a blind person by describing their surroundings.
-Convert the following list of detected objects into a short, **factual and concise description**.
+You are assisting a blind person by describing their surroundings.  
+Convert the following list of detected objects into a **short, factual, and situational description**.  
 
 Objects: {objects}
 
 Rules:
-- Use plain English in one or two short sentences.
-- State what is present in the input you are receiving and narrate it as if you are guiding the blind person
-- Do not add guesses, stories, or unnecessary detail.
-- Do not sound poetic. Keep it strictly informative.
+- Start with a guiding tone like: "Hey! Watch out for the following on your path:"  
+- Be concise but clear, in plain English.  
+- Mention relative positions if possible (e.g., "two people standing towards your left," "a chair in front of you").  
+- Always include detected motions if present (walking, running, sitting, jumping, etc.).  
+- Do not add guesses, extra context, or stories.  
+- Do not sound poetic. Keep it strictly **informative and actionable**.  
+- Limit to 2–3 short sentences maximum.
 """
 
         response = self.llm.invoke(prompt)

@@ -4,7 +4,7 @@ import torch.nn as nn
 from torchvision import models
 
 class CNN_LSTM(nn.Module):
-    def __init__(self, num_classes=5, cnn_feature_dim=576, hidden_dim=128):
+    def __init__(self, num_classes=12, cnn_feature_dim=576, hidden_dim=128):
         super(CNN_LSTM, self).__init__()
         # Use MobileNetV3 small backbone
         self.cnn = models.mobilenet_v3_small(pretrained=True)
