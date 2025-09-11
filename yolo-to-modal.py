@@ -2,6 +2,15 @@ from ultralytics import YOLO
 import cv2
 import json
 import requests
+from elevenlabs.client import ElevenLabs
+from elevenlabs import play
+from dotenv import load_dotenv
+import os
+
+# load_dotenv()
+# elevenlabs = ElevenLabs(
+#   api_key=os.getenv("ELEVENLABS_API_KEY"),
+# )
 
 # Load YOLO model
 model = YOLO("yolov8n-seg.pt")  # or your fine-tuned model
@@ -32,6 +41,14 @@ print("📸 Detected Objects:", payload)
 # Send to Modal
 endpoint = "https://harshavardhandayanand--yolo-ollama-narrator-narrationapi-query.modal.run"
 response = requests.post(endpoint, json=payload)
+
+# audio = elevenlabs.text_to_speech.convert(
+#     text=response,
+#     voice_id="JBFqnCBsd6RMkjVDRZzb",
+#     model_id="eleven_multilingual_v2",
+#     output_format="mp3_44100_128",
+# )
+# play(audio)
 
 if response.status_code == 200:
     print("✅ Narration:", response.json())

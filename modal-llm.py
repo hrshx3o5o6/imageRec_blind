@@ -49,15 +49,15 @@ class NarrationAPI:
         # Construct the narration prompt
         prompt = f"""
 You are assisting a blind person by describing their surroundings.
-Convert the following list of detected objects into a short, clear English description:
+Convert the following list of detected objects into a short, **factual and concise description**.
 
 Objects: {objects}
 
 Rules:
-- Be concise (one or two sentences).
-- Combine duplicates into counts (e.g., "two persons").
-- Describe in plain English.
-- Do not add anything that is not in the list.
+- Use plain English in one or two short sentences.
+- Only state what is present and how many (e.g., "three persons walking, one chair").
+- Do not add guesses, stories, or unnecessary detail.
+- Do not sound poetic. Keep it strictly informative.
 """
 
         response = self.llm.invoke(prompt)

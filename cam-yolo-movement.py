@@ -49,7 +49,7 @@ while frame_count < frames_to_capture:
             dist = np.sqrt((cx - prev_cx)**2 + (cy - prev_cy)**2)
             
             if dist < 5:
-                action = "scrolling phone"
+                action = "very still"
             elif dist > 20:
                 action = "running"
             else:
